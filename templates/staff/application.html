@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}{{ app.number }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>{{ app.full_name }}</h1>
+    <span class="muted">{{ app.number }} · {{ app.scheme }} · {{ app.assigned_to|default:"Not assigned" }}</span>
+  </div>
+  <span class="badge {{ app.status|slugify }}">{{ app.status }}</span>
+</div>
+
+{% if app.review_notes %}<p class="note">{{ app.review_notes }}</p>{% endif %}
+
+<div class="split">
+  <div>
+    <section class="card">
+      <h2>Documents</h2>
+      {% for document in documents %}
+      <div class="doc">
+        <div>
+          <strong>{{ document.document_type }}</strong> <span class="badge {{ document.status|slugify }}">{{ document.status }}</span>
+          <div><a href="{% url 'private-file' 'document' document.pk %}" target="_blank" rel="noopener">{{ document.original_name }}</a></div>
+          {% if document.remarks %}<div class="help">{{ document.remarks }}</div>{% endif %}
+        </div>
+        {% if can_verify and steps.check %}
+        <form class="inline" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="document">
+          <input type="hidden" name="document" value="{{ document.pk }}">
+          <input name="remarks" placeholder="Remark (needed to reject)" aria-label="Remark for {{ document.document_type }}" maxlength="300">
+          <button class="btn sm" name="status" value="Verified">Verify</button>
+          <button class="btn danger sm" name="status" value="Rejected">Reject</button>
+        </form>
+        {% endif %}
+      </div>
+      {% empty %}
+      <p class="muted">No documents uploaded.</p>
+      {% endfor %}
+      {% if old_documents %}
+      <details>
+        <summary>Replaced documents ({{ old_documents|length }})</summary>
+        {% for document in old_documents %}<div class="small">{{ document.document_type }}: <a href="{% url 'private-file' 'document' document.pk %}">{{ document.original_name }}</a></div>{% endfor %}
+      </details>
+      {% endif %}
+    </section>
+
+    {% for title, rows in sections %}
+    <section class="card">
+      <h2>{{ title }}</h2>
+      <dl class="facts">
+        {% for label, value, prefix in rows %}
+        <dt>{{ label }}</dt>
+        <dd>{{ value }}{% if prefix and can_verify %}
+          <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="reveal"><input type="hidden" name="prefix" value="{{ prefix }}"><button class="link small">Show full (logged)</button></form>{% endif %}</dd>
+        {% endfor %}
+      </dl>
+    </section>
+    {% endfor %}
+
+    {% if revisions %}
+    <section class="card">
+      <h2>Changes by the applicant</h2>
+      {% for revision, rows in revisions %}
+      <h3>Before {{ revision.changed_on|date:"d M Y, H:i" }}</h3>
+      <dl class="facts">{% for label, value in rows %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+      {% endfor %}
+    </section>
+    {% endif %}
+  </div>
+
+  <aside>
+    {% if can_verify %}
+    {% if steps.start or steps.verify %}
+    <section class="card">
+      <h2>Verification</h2>
+      {% if missing %}<p class="note">Missing: {{ missing|join:", " }}</p>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        {% if steps.start %}<button class="btn" name="action" value="start">Start checking</button>{% endif %}
+        {% if steps.verify %}<button class="btn" name="action" value="verified">Mark as verified</button>{% endif %}
+      </form>
+    </section>
+    {% endif %}
+
+    {% if steps.query %}
+    <form class="card" method="post">
+      <h2>Ask the applicant</h2>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="query">
+      <div class="field"><label for="subject">Subject</label><input id="subject" name="subject" maxlength="140" required></div>
+      <div class="field"><label for="message">Message</label><textarea id="message" name="message" rows="3" required></textarea></div>
+      <button class="btn ghost">Raise ticket</button>
+    </form>
+    {% endif %}
+    {% endif %}
+
+    {% if assessments or steps.schedule %}
+    <section class="card">
+      <h2>Interview and home visit</h2>
+      {% for item in assessments %}
+      <p><strong>{{ item.assessment_type }}</strong> · {{ item.scheduled_on|date:"d M Y, H:i" }}<br>
+        <span class="small muted">{{ item.status }}{% if item.score is not None %} · {{ item.score }}/10{% endif %}{% if item.recommendation %} · {{ item.recommendation }}{% endif %}</span></p>
+      {% if item.notes %}<p class="small">{{ item.notes }}</p>{% endif %}
+      {% if can_verify and item.status == "Scheduled" %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="assessment">
+        <input type="hidden" name="assessment" value="{{ item.pk }}">
+        <div class="field"><label for="score-{{ item.pk }}">Score (0 to 10)</label><input id="score-{{ item.pk }}" name="score" type="number" min="0" max="10"></div>
+        <div class="field"><label for="rec-{{ item.pk }}">Recommendation</label>
+          <select id="rec-{{ item.pk }}" name="recommendation">{% for value in recommendations %}<option>{{ value }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="notes-{{ item.pk }}">Notes</label><textarea id="notes-{{ item.pk }}" name="notes" rows="3"></textarea></div>
+        <button class="btn sm">Save result</button>
+      </form>
+      {% endif %}
+      {% endfor %}
+      {% if can_verify and steps.schedule %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="schedule">
+        <div class="field"><label for="type">Type</label><select id="type" name="assessment_type">{% for value in assessment_types %}<option>{{ value }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="when">Date and time</label><input id="when" type="datetime-local" name="scheduled_on" required></div>
+        <button class="btn ghost">Schedule</button>
+      </form>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if can_decide %}
+    {% if steps.select or steps.reject or steps.reopen %}
+    <form class="card" method="post">
+      <h2>Decision</h2>
+      {% csrf_token %}
+      {% if steps.reopen %}
+      <p class="small">{{ app.decision_note }}</p>
+      <button class="btn ghost" name="action" value="reopen">Reopen application</button>
+      {% else %}
+      <input type="hidden" name="action" value="decide">
+      <div class="field"><label for="note">Note to applicant (needed to reject)</label><textarea id="note" name="note" rows="3"></textarea></div>
+      <div class="actions">
+        {% if steps.select %}<button class="btn" name="decision" value="Selected" data-confirm="Select this applicant and email the result?">Select</button>{% endif %}
+        {% if steps.reject %}<button class="btn danger" name="decision" value="Rejected" data-confirm="Reject this application and email the result?">Reject</button>{% endif %}
+      </div>
+      {% endif %}
+    </form>
+    {% endif %}
+
+    {% if steps.sanction %}
+    <form class="card" method="post">
+      <h2>Sanction</h2>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="sanction">
+      <div class="field"><label for="fund">Fund</label>
+        <select id="fund" name="fund" required>{% for fund in funds %}<option value="{{ fund.pk }}">{{ fund.name }} (₹{{ fund.available|floatformat:"0g" }} free)</option>{% endfor %}</select></div>
+      <div class="field"><label for="amount">Total amount (₹)</label><input id="amount" name="amount" type="number" min="1" step="0.01" required></div>
+      {% for i in slots %}
+      <div class="inline" style="margin-bottom:8px">
+        <input name="amount_{{ i }}" type="number" min="1" step="0.01" placeholder="Instalment {{ i }} (₹)" aria-label="Instalment {{ i }} amount">
+        <input name="due_{{ i }}" type="date" aria-label="Instalment {{ i }} due date">
+      </div>
+      {% endfor %}
+      <button class="btn">Create sanction</button>
+    </form>
+    {% endif %}
+    {% endif %}
+
+    {% if sanction %}
+    <section class="card">
+      <h2>Disbursal</h2>
+      <p><a href="{% url 'staff-sanction' sanction.pk %}">{{ sanction.number }}</a> · ₹{{ sanction.amount|floatformat:"2g" }} <span class="badge {{ sanction.status|slugify }}">{{ sanction.status }}</span></p>
+    </section>
+    {% endif %}
+
+    {% if tickets %}
+    <section class="card">
+      <h2>Tickets</h2>
+      {% for item in tickets %}<p><a href="{% url 'staff-ticket' item.pk %}">{{ item.number }}</a> {{ item.subject }} <span class="badge {{ item.status|slugify }}">{{ item.status }}</span></p>{% endfor %}
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>History</h2>
+      {% for entry in history %}
+      <p class="small"><strong>{{ entry.to_status }}</strong> · {{ entry.changed_on|date:"d M Y, H:i" }}<br><span class="muted">{{ entry.changed_by }}{% if entry.note %}: {{ entry.note }}{% endif %}</span></p>
+      {% endfor %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Help and tickets{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<h1>Help and tickets</h1>
+
+<section class="card">
+  <h2>Your tickets</h2>
+  {% if tickets %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Number</th><th>Subject</th><th>Status</th><th>Updated</th></tr></thead>
+      <tbody>
+        {% for item in tickets %}
+        <tr>
+          <td><a href="{% url 'support-ticket' item.pk %}">{{ item.number }}</a></td>
+          <td>{{ item.subject }}</td>
+          <td><span class="badge {{ item.status|slugify }}">{{ item.status }}</span></td>
+          <td>{{ item.updated_at|date:"d M Y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">You have not raised any ticket.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Raise a ticket</h2>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="fields">
+      <div class="field wide"><label for="subject">Subject</label><input id="subject" name="subject" maxlength="140" required value="{{ request.POST.subject }}"></div>
+      <div class="field">
+        <label for="category">Category</label>
+        <select id="category" name="category">{% for category in categories %}<option>{{ category }}</option>{% endfor %}</select>
+      </div>
+      <div class="field">
+        <label for="application">About application</label>
+        <select id="application" name="application">
+          <option value="">None</option>
+          {% for app in applications %}<option value="{{ app.pk }}">{{ app.number }} · {{ app.scheme }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field wide"><label for="message">Message</label><textarea id="message" name="message" rows="5" required>{{ request.POST.message }}</textarea></div>
+      <div class="field wide"><label for="attachment">Attachment (optional)</label><input id="attachment" type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png"></div>
+    </div>
+    <button class="btn">Raise ticket</button>
+  </form>
+</section>
+{% endblock %}

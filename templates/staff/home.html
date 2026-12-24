@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+{% if counts %}
+<div class="tiles">
+  {% for status, total in counts %}
+  <a class="tile" href="{% url 'staff-applications' %}?status={{ status|urlencode }}"><strong>{{ total }}</strong>{{ status }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if can_handle_tickets or to_approve is not None %}
+<div class="tiles">
+  {% if can_handle_tickets %}<a class="tile" href="{% url 'staff-tickets' %}"><strong>{{ open_tickets }}</strong>Tickets waiting</a>{% endif %}
+  {% if to_approve is not None %}
+  <a class="tile" href="{% url 'staff-sanctions' %}"><strong>{{ to_approve }}</strong>Instalments to approve</a>
+  <a class="tile" href="{% url 'staff-sanctions' %}"><strong>{{ to_pay }}</strong>Payments to record</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if counts %}
+<section class="card">
+  <h2>Applications waiting for checks</h2>
+  {% if waiting %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Number</th><th>Applicant</th><th>Submitted</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for app in waiting %}
+        <tr>
+          <td><a href="{% url 'staff-application' app.pk %}">{{ app.number }}</a></td>
+          <td>{{ app.full_name }}</td>
+          <td>{{ app.submitted_on|date:"d M Y" }}</td>
+          <td><span class="badge {{ app.status|slugify }}">{{ app.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Nothing is waiting.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if can_take_attendance %}
+<p><a class="btn" href="{% url 'staff-attendance' %}">Mark attendance</a></p>
+{% endif %}
+
+{% if records %}
+<h2>Records you manage</h2>
+<div class="grid cols-2">
+  {% for group in records %}
+  <section class="card">
+    <h3>{{ group.name }}</h3>
+    {% for model in group.models %}{% if model.admin_url %}<div><a href="{{ model.admin_url }}">{{ model.name }}</a></div>{% endif %}{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ app.number }}{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>{{ app.scheme }}</h1>
+    <span class="muted">Application {{ app.number }}</span>
+  </div>
+  <span class="badge {{ app.status|slugify }}">{{ app.status }}</span>
+</div>
+
+{% if app.status == "Action Required" %}
+<p class="note">Our team needs something more from you. Read the message under <a href="{% url 'support-home' %}">Help and tickets</a>, make the change here, then press “Send back for checking”.</p>
+{% endif %}
+{% if app.status == "Rejected" and app.decision_note %}<p class="note">{{ app.decision_note }}</p>{% endif %}
+
+{% if editable %}
+<nav class="toc" aria-label="Form sections">
+  {% for section in form.sections %}<a href="#{{ section.key }}">{{ section.title }}</a>{% endfor %}
+  <a href="#documents">Documents</a>
+</nav>
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for section in form.sections %}
+  <section class="card" id="{{ section.key }}">
+    <h2>{{ section.title }}</h2>
+    {% if section.note %}<p class="small muted">{{ section.note }}</p>{% endif %}
+    <div class="fields">
+      {% for field, wide in section.fields %}{% include "partials/field.html" %}{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+
+  <section class="card" id="documents">
+    <h2>Documents</h2>
+    <p class="small muted">PDF, JPG or PNG, up to {{ settings.max_upload_mb }} MB each. Items marked “needed” must be uploaded before you submit.</p>
+    {% for slot in slots %}
+    <div class="doc">
+      <div>
+        <label for="{{ slot.input }}"><strong>{{ slot.name }}</strong></label>
+        {% if slot.required %}<span class="badge pending">needed</span>{% endif %}
+        {% if slot.help %}<div class="help">{{ slot.help }}</div>{% endif %}
+      </div>
+      <div>
+        {% for document in slot.documents %}
+        <div class="small">
+          <a href="{% url 'private-file' 'document' document.pk %}">{{ document.original_name }}</a>
+          <span class="badge {{ document.status|slugify }}">{{ document.status }}</span>
+          {% if document.remarks %}<div class="errorlist">{{ document.remarks }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        <input type="file" id="{{ slot.input }}" name="{{ slot.input }}" accept=".pdf,.jpg,.jpeg,.png">
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+
+  {% if app.status == "Draft" %}
+  <section class="card">
+    <h2>Consent</h2>
+    <div class="field check">
+      <input type="checkbox" name="consent" id="consent"><label for="consent">{{ settings.consent_text }}</label>
+    </div>
+    {% if minor or not app.date_of_birth %}
+    <div class="field check">
+      <input type="checkbox" name="guardian_consent" id="guardian_consent"><label for="guardian_consent">If the applicant is under 18: {{ settings.guardian_consent_text }}</label>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <div class="actions">
+    <button class="btn ghost" name="action" value="save">Save</button>
+    {% if app.status == "Draft" %}
+    <button class="btn" name="action" value="submit">Submit application</button>
+    {% else %}
+    <button class="btn" name="action" value="resubmit">Send back for checking</button>
+    {% endif %}
+  </div>
+</form>
+{% else %}
+{% for title, rows in summary %}
+<section class="card">
+  <h2>{{ title }}</h2>
+  <dl class="facts">
+    {% for label, value, prefix in rows %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}
+  </dl>
+</section>
+{% endfor %}
+<section class="card">
+  <h2>Documents</h2>
+  {% for document in app.current_documents %}
+  <p>{{ document.document_type }}: <a href="{% url 'private-file' 'document' document.pk %}">{{ document.original_name }}</a> <span class="badge {{ document.status|slugify }}">{{ document.status }}</span></p>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if can_withdraw %}
+<form method="post" action="{% url 'apply-withdraw' app.pk %}" style="margin-top:24px">
+  {% csrf_token %}
+  <button class="btn danger sm" data-confirm="Withdraw this application? You cannot undo this.">Withdraw application</button>
+</form>
+{% endif %}
+{% endblock %}

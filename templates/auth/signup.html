@@ -1,0 +1,12 @@
+{% extends "auth/base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<h1>Create your student account</h1>
+<p class="muted">We will email you a link to set your password.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+  <button class="btn">Email me the link</button>
+</form>
+<p class="small" style="margin-top:16px">Already registered? <a href="{% url 'login' %}">Sign in</a></p>
+{% endblock %}

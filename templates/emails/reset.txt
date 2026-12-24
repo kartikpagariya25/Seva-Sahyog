@@ -1,0 +1,4 @@
+{% autoescape off %}Open this link to set a new password:
+{{ protocol }}://{{ domain }}{% url 'set-password' uid token %}
+
+If you did not ask for this, you can ignore this mail.{% endautoescape %}

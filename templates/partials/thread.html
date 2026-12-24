@@ -1,0 +1,8 @@
+<ul class="thread">
+  {% for entry in thread %}
+  <li class="{% if entry.from_staff %}staff{% endif %} {% if entry.internal %}internal{% endif %}">
+    <span class="meta">{% if entry.from_staff %}Seva Sahayog team{% else %}Applicant{% endif %}{% if entry.internal %} · internal note{% endif %} · {{ entry.sent_on|date:"d M Y, H:i" }}</span>{{ entry.message }}{% if entry.attachment %}
+    <a href="{% url 'private-file' 'attachment' entry.pk %}">View attachment</a>{% endif %}
+  </li>
+  {% endfor %}
+</ul>

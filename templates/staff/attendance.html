@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Attendance{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<h1>Attendance</h1>
+{% if batches %}
+<form class="inline card" method="get">
+  <select name="batch" data-autosubmit aria-label="Class batch">
+    {% for item in batches %}<option value="{{ item.pk }}" {% if item.pk == batch.pk %}selected{% endif %}>{{ item }}</option>{% endfor %}
+  </select>
+  <input type="date" name="date" value="{{ day|date:'Y-m-d' }}" data-autosubmit aria-label="Date">
+  <button class="btn sm">Show</button>
+</form>
+<form class="card" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="batch" value="{{ batch.pk }}">
+  <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+  <div class="field"><label for="topic">Topic taught</label><input id="topic" name="topic" maxlength="200" value="{{ record.topic }}"></div>
+  {% for enrolment in enrolments %}
+  <div class="field check">
+    <input type="checkbox" name="present" value="{{ enrolment.learner_id }}" id="learner-{{ enrolment.learner_id }}" {% if enrolment.learner_id in present %}checked{% endif %}>
+    <label for="learner-{{ enrolment.learner_id }}">{{ enrolment.learner }}</label>
+  </div>
+  {% empty %}
+  <p class="muted">No learners are enrolled in this batch.</p>
+  {% endfor %}
+  {% if enrolments %}<button class="btn">Save attendance</button>{% endif %}
+</form>
+{% else %}
+<p class="muted">No class batch is assigned to you yet.</p>
+{% endif %}
+{% endblock %}

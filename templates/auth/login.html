@@ -1,0 +1,14 @@
+{% extends "auth/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<h1>Sign in</h1>
+<p class="muted">For students, staff, teachers and partners.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+  <button class="btn">Sign in</button>
+</form>
+<p class="small" style="margin-top:16px"><a href="{% url 'reset' %}">Forgot your password?</a></p>
+<p class="small">Applying for the scholarship for the first time? <a href="{% url 'signup' %}">Create your account</a></p>
+{% endblock %}

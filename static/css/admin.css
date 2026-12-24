@@ -1,0 +1,14 @@
+:root, html[data-theme="light"] {
+  --primary: #19486a;
+  --secondary: #0f3049;
+  --accent: #ffcc29;
+  --header-bg: #19486a;
+  --header-color: #fff;
+  --header-branding-color: #ffcc29;
+  --header-link-color: #fff;
+  --breadcrumbs-bg: #0f3049;
+  --button-bg: #19486a;
+  --button-hover-bg: #0f3049;
+  --default-button-bg: #0f3049;
+  --link-fg: #19486a;
+}

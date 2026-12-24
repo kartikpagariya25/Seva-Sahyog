@@ -1,0 +1,8 @@
+{% extends "auth/base.html" %}
+{% block title %}Link expired{% endblock %}
+{% block content %}
+<h1>This link no longer works</h1>
+<p>Password links can be used once and expire after 24 hours.</p>
+<p><a class="btn" href="{% url 'reset' %}">Send me a new link</a></p>
+<p class="small">Never set a password before? <a href="{% url 'signup' %}">Sign up again</a> with the same email.</p>
+{% endblock %}

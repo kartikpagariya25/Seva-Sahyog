@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ sanction.number }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>{{ sanction.number }} · ₹{{ sanction.amount|floatformat:"2g" }}</h1>
+    <span class="muted">{{ sanction.application.full_name }} · {{ sanction.application.scheme }} · {{ sanction.fund }} · created by {{ sanction.created_by }}</span>
+  </div>
+  <span class="badge {{ sanction.status|slugify }}">{{ sanction.status }}</span>
+</div>
+<p>
+  {% if can_view_applications %}<a href="{% url 'staff-application' sanction.application.pk %}">Open application</a>{% endif %}
+</p>
+{% if sanction.remarks %}<p class="note">{{ sanction.remarks }}</p>{% endif %}
+
+{% for row in instalments %}
+<section class="card">
+  <div class="head">
+    <div>
+      <h2>Instalment {{ forloop.counter }} · ₹{{ row.amount|floatformat:"2g" }}</h2>
+      <span class="small muted">Due {{ row.due_date|date:"d M Y" }}
+        {% if row.approved_by %}· approved by {{ row.approved_by }}{% endif %}
+        {% if row.paid_on %}· paid {{ row.paid_on|date:"d M Y" }}, ref {{ row.payment_reference }}{% endif %}
+        {% if row.remarks %}· {{ row.remarks }}{% endif %}</span>
+      {% if row.receipt %}<div><a href="{% url 'private-file' 'receipt' row.pk %}" target="_blank" rel="noopener">View fee receipt</a></div>{% endif %}
+    </div>
+    <span class="badge {{ row.status|slugify }}">{{ row.status }}</span>
+  </div>
+
+  {% if sanction.status != "Cancelled" %}
+  {% if row.status == "Planned" and can_pay %}
+    {% if made_by_me %}<p class="small muted">You created this sanction, so another finance admin has to approve it.</p>
+    {% else %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="instalment" value="{{ row.pk }}"><button class="btn sm" name="action" value="approve">Approve</button></form>
+    {% endif %}
+  {% endif %}
+  {% if row.status == "Approved" and can_pay %}
+  <form class="inline" method="post">
+    {% csrf_token %}<input type="hidden" name="instalment" value="{{ row.pk }}">
+    <input name="reference" placeholder="Bank or cheque reference" aria-label="Payment reference" maxlength="80" required>
+    <input type="date" name="paid_on" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" aria-label="Paid on">
+    <button class="btn sm" name="action" value="paid">Record as paid</button>
+  </form>
+  {% endif %}
+  {% if row.status == "Paid" and can_confirm %}
+  <form class="inline" method="post" enctype="multipart/form-data">
+    {% csrf_token %}<input type="hidden" name="instalment" value="{{ row.pk }}">
+    <input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png" aria-label="Fee receipt">
+    <button class="btn ghost sm" name="action" value="receipt">Upload receipt</button>
+    {% if row.receipt %}<button class="btn sm" name="action" value="confirm">Confirm receipt</button>{% endif %}
+  </form>
+  {% endif %}
+  {% if can_pay %}{% if row.status == "Approved" or row.status == "Paid" %}
+  <form class="inline" method="post" style="margin-top:10px">
+    {% csrf_token %}<input type="hidden" name="instalment" value="{{ row.pk }}">
+    <input name="reason" placeholder="Reason for reversal" aria-label="Reason for reversal" maxlength="300" required>
+    <button class="btn danger sm" name="action" value="reverse" data-confirm="Reverse this instalment?">Reverse</button>
+  </form>
+  {% endif %}{% endif %}
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if sanction.status == "Active" and can_confirm %}
+<form class="card inline" method="post">
+  {% csrf_token %}
+  <input name="reason" placeholder="Reason for cancelling the sanction" aria-label="Reason for cancelling" required>
+  <button class="btn danger sm" name="action" value="cancel" data-confirm="Cancel this sanction?">Cancel sanction</button>
+</form>
+{% endif %}
+{% endblock %}

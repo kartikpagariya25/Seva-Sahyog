@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}My applications{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<h1>Hello, {{ user.get_short_name }}</h1>
+
+{% for scheme in schemes %}
+<section class="card">
+  <h2>{{ scheme.name }} is open</h2>
+  <p>{{ scheme.description }}</p>
+  <p class="small muted">
+    {% if scheme.min_percentage %}12th: {{ scheme.min_percentage|floatformat:"-2" }}% or more. {% endif %}
+    {% if scheme.max_family_income %}Family income up to ₹{{ scheme.max_family_income|floatformat:"0g" }} a year. {% endif %}
+    {% if scheme.closes_on %}Last date: {{ scheme.closes_on|date:"d M Y" }}.{% endif %}
+  </p>
+  <form method="post" action="{% url 'apply-start' scheme.pk %}">{% csrf_token %}<button class="btn">Start application</button></form>
+</section>
+{% endfor %}
+
+<section class="card">
+  <h2>Your applications</h2>
+  {% if applications %}
+  <div class="table-wrap">
+    <table class="stack">
+      <thead><tr><th>Number</th><th>Scheme</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td>{{ app.number }}</td>
+          <td>{{ app.scheme }}</td>
+          <td><span class="badge {{ app.status|slugify }}">{{ app.status }}</span></td>
+          <td><a href="{% url 'apply-detail' app.pk %}">{% if app.status == "Draft" %}Continue{% else %}Open{% endif %}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">You have not applied yet.{% if not schemes %} No scholarship is open right now.{% endif %}</p>
+  {% endif %}
+</section>
+
+{% for sanction in sanctions %}
+<section class="card">
+  <h2>Scholarship payments · {{ sanction.application.scheme }}</h2>
+  <p>Sanctioned: <strong>₹{{ sanction.amount|floatformat:"2g" }}</strong> ({{ sanction.number }})</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Due date</th><th class="num">Amount</th><th>Status</th><th>Fee receipt</th></tr></thead>
+      <tbody>
+        {% for row in sanction.instalments.all %}
+        <tr>
+          <td>{{ row.due_date|date:"d M Y" }}</td>
+          <td class="num">₹{{ row.amount|floatformat:"2g" }}</td>
+          <td><span class="badge {{ row.status|slugify }}">{{ row.status }}</span></td>
+          <td>
+            {% if row.receipt %}<a href="{% url 'private-file' 'receipt' row.pk %}">View</a>{% endif %}
+            {% if row.status == "Paid" %}
+            <form class="inline" method="post" enctype="multipart/form-data" action="{% url 'apply-receipt' row.pk %}">
+              {% csrf_token %}
+              <input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png" aria-label="Fee receipt" required>
+              <button class="btn sm">Upload</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

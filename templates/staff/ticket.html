@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ ticket.number }}{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>{{ ticket.subject }}</h1>
+    <span class="muted">{{ ticket.number }} · {{ ticket.category }} · {{ ticket.raised_for }} ({{ ticket.raised_for.email }})</span>
+    {% if ticket.application and can_view_applications %}<div><a href="{% url 'staff-application' ticket.application.pk %}">Open application {{ ticket.application.number }}</a></div>{% endif %}
+  </div>
+  <span class="badge {{ ticket.status|slugify }}">{{ ticket.status }}</span>
+</div>
+{% include "partials/thread.html" %}
+<form class="card" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="field"><label for="message">Reply</label><textarea id="message" name="message" rows="4" required></textarea></div>
+  <div class="field"><label for="attachment">Attachment (optional)</label><input id="attachment" type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png"></div>
+  <div class="field check"><input type="checkbox" name="internal" id="internal"><label for="internal">Internal note (the applicant will not see it)</label></div>
+  <button class="btn">Send</button>
+</form>
+<form class="actions" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="status">
+  <button class="btn ghost sm" name="status" value="Resolved">Mark resolved</button>
+  <button class="btn ghost sm" name="status" value="Closed">Close</button>
+  <button class="btn ghost sm" name="status" value="Open">Reopen</button>
+</form>
+{% endblock %}

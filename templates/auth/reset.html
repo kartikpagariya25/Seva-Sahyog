@@ -1,0 +1,12 @@
+{% extends "auth/base.html" %}
+{% block title %}Reset password{% endblock %}
+{% block content %}
+<h1>Reset your password</h1>
+<p class="muted">Enter your email and we will send you a link.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+  <button class="btn">Send the link</button>
+</form>
+<p class="small" style="margin-top:16px"><a href="{% url 'login' %}">Back to sign in</a></p>
+{% endblock %}

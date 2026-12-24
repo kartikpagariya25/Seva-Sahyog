@@ -1,0 +1,7 @@
+{% extends "auth/base.html" %}
+{% block title %}Check your email{% endblock %}
+{% block content %}
+<h1>Check your email</h1>
+<p>We sent a message to <strong>{{ email }}</strong>. Open the link in it to continue. It can take a few minutes, and it may land in spam.</p>
+<p><a href="{% url 'login' %}">Back to sign in</a></p>
+{% endblock %}

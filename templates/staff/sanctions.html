@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Disbursals{% endblock %}
+{% block content %}
+<h1>Disbursals</h1>
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Sanction</th><th>Student</th><th>Fund</th><th class="num">Amount</th><th>Instalments</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for sanction in page %}
+        <tr>
+          <td><a href="{% url 'staff-sanction' sanction.pk %}">{{ sanction.number }}</a></td>
+          <td>{{ sanction.application.full_name }}</td>
+          <td>{{ sanction.fund }}</td>
+          <td class="num">₹{{ sanction.amount|floatformat:"2g" }}</td>
+          <td>{% for row in sanction.instalments.all %}<span class="badge {{ row.status|slugify }}">{{ row.status }}</span> {% endfor %}</td>
+          <td><span class="badge {{ sanction.status|slugify }}">{{ sanction.status }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="muted">No sanctions yet. Select an applicant, then create a sanction from the application.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pager.html" %}
+</section>
+{% endblock %}

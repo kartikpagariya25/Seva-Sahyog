@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load static %}
+{% block shell %}
+<div class="auth">
+  <div class="auth-photo">
+    <img src="{% static 'img/study-class.webp' %}" alt="Children learning together at a Seva Sahayog study centre">
+    <p>Education to unlock the path to prosperity.</p>
+  </div>
+  <main id="main" class="auth-form">
+    <a class="brand" href="{% url 'home' %}"><img src="{% static 'img/logo.svg' %}" alt="Seva Sahayog Foundation"></a>
+    {% include "partials/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

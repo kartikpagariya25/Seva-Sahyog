@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Tickets{% endblock %}
+{% block content %}
+<h1>Tickets</h1>
+<form class="inline card" method="get">
+  <select name="status" data-autosubmit aria-label="Status">
+    <option value="">All statuses</option>
+    {% for value in statuses %}<option {% if value == status %}selected{% endif %}>{{ value }}</option>{% endfor %}
+  </select>
+  <button class="btn sm">Show</button>
+</form>
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Number</th><th>Subject</th><th>Applicant</th><th>Category</th><th>Assigned to</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for item in page %}
+        <tr>
+          <td><a href="{% url 'staff-ticket' item.pk %}">{{ item.number }}</a></td>
+          <td>{{ item.subject }}</td>
+          <td>{{ item.raised_for }}</td>
+          <td>{{ item.category }}</td>
+          <td>{{ item.assigned_to|default:"—" }}</td>
+          <td><span class="badge {{ item.status|slugify }}">{{ item.status }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="muted">No tickets.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pager.html" %}
+</section>
+{% endblock %}

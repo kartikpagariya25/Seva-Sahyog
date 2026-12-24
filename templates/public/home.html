@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Scholarships, study classes and job training{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
+{% block shell %}
+<div class="home">
+  <header class="hero">
+    <div class="hero-nav">
+      <a class="plate" href="{% url 'home' %}"><img src="{% static 'img/logo.svg' %}" alt="Seva Sahayog Foundation"></a>
+      <nav class="pill" aria-label="Sections">
+        <a href="#work">Our work</a><a href="#scholarship">Scholarship</a><a href="#process">How it works</a><a href="#contact">Contact</a>
+      </nav>
+      <div class="actions">
+        {% if user.is_authenticated %}
+        <a class="btn navy" href="{% url 'after-login' %}">Open my portal</a>
+        {% else %}
+        <a class="btn ghost" href="{% url 'login' %}">Sign in</a>
+        <a class="btn navy" href="{% url 'signup' %}">Apply</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="hero-text">
+      <h1>Education to unlock the path to prosperity</h1>
+      <div>
+        <p class="marathi" lang="mr">शिक्षण दाखवेल समृद्धीचा मार्ग</p>
+        <p>Scholarships, study classes and job training for students from vastis and villages, run by volunteers across Maharashtra.</p>
+        <a class="btn navy" href="#scholarship">Apply for the scholarship</a>
+      </div>
+    </div>
+    <img class="hero-photo" src="{% static 'img/hero-family.webp' %}" width="1560" height="900" fetchpriority="high" alt="Seva Sahayog volunteers with a scholarship student and her grandmother outside their home">
+  </header>
+
+  <div class="strip">
+    <span><strong>17</strong> years of work</span>
+    <span><strong>35+</strong> districts</span>
+    <span><strong>190+</strong> communities</span>
+  </div>
+
+  <main id="main">
+    {% include "partials/messages.html" %}
+    <section class="statement">
+      <p data-words>Seva Sahayog brings volunteers, companies and communities together, so that a child from a vasti or a village can stay in school, learn a skill and earn a living.</p>
+    </section>
+
+    <section class="trust" aria-label="Reach">
+      <div>
+        <h2>Trusted by 150+ corporate partners</h2>
+        <p>Companies fund the work and their people give time to it, from weekend classes to home visits.</p>
+      </div>
+      <figure class="stat light"><strong data-count="474350">4,74,350</strong><figcaption>people reached</figcaption></figure>
+      <figure class="stat"><strong data-count="29000" data-suffix="+">29,000+</strong><figcaption>volunteers</figcaption></figure>
+      <figure class="stat photo"><img src="{% static 'img/volunteers.webp' %}" width="1024" height="768" loading="lazy" alt="Corporate volunteers preparing material around a table"><figcaption><strong data-count="700" data-suffix="+">700+</strong> schools supported</figcaption></figure>
+    </section>
+
+    <section class="work" id="work">
+      <h2>What we run</h2>
+      <article class="lead">
+        <img src="{% static 'img/study-class.webp' %}" width="960" height="720" loading="lazy" alt="Children doing a group activity at a study centre">
+        <h3>Study classes, Std 1 to 10</h3>
+        <p>Abhyasikas inside the neighbourhood, where children get a place to study and a teacher who knows them.</p>
+      </article>
+      <article>
+        <img src="{% static 'img/awardees.webp' %}" width="350" height="312" loading="lazy" alt="Scholarship students with Seva Sahayog members">
+        <h3>College scholarships</h3>
+        <p>Fee support for students who did well in Std 12 and would otherwise struggle to continue.</p>
+      </article>
+      <article class="trades">
+        <h3>Job training after Std 10</h3>
+        <p>Hands-on courses that lead to work.</p>
+        <ul><li>Electrician</li><li>Fitter</li><li>Tester</li><li>Wireman</li></ul>
+      </article>
+    </section>
+
+    <section class="scholarship" id="scholarship">
+      <h2>Scholarship</h2>
+      {% for scheme in schemes %}
+      <article class="scheme">
+        <div>
+          <h3>{{ scheme.name }}</h3>
+          <p>{{ scheme.description }}</p>
+          <ul>
+            {% if scheme.min_percentage %}<li>{{ scheme.min_percentage|floatformat:"-2" }}% or more in Std 12</li>{% endif %}
+            {% if scheme.max_family_income %}<li>Family income up to ₹{{ scheme.max_family_income|floatformat:"0g" }} a year</li>{% endif %}
+            <li>Special consideration for differently abled students, orphans and single-parent families</li>
+            {% if scheme.closes_on %}<li>Apply by {{ scheme.closes_on|date:"d F Y" }}</li>{% endif %}
+          </ul>
+          <a class="btn navy" href="{% if user.is_authenticated %}{% url 'after-login' %}{% else %}{% url 'signup' %}{% endif %}">Apply now</a>
+        </div>
+        <div>
+          <h4>Keep these ready</h4>
+          <ul>{% for document in scheme.documents.all %}{% if document.mandatory %}<li>{{ document.document_type }}</li>{% endif %}{% endfor %}<li>ID proof of your parents or guardian</li></ul>
+        </div>
+        <img src="{% static 'img/scheme-seal.jpg' %}" width="402" height="330" loading="lazy" alt="Educational Assistance Scheme seal">
+      </article>
+      {% empty %}
+      <p>No scholarship is open right now. Applications open after the Std 12 results; please check again then.</p>
+      {% endfor %}
+    </section>
+
+    <section class="process" id="process">
+      <h2>From form to fee payment</h2>
+      <ol>
+        <li><strong>Apply online</strong>Fill the form and upload your documents. You can save and finish later.</li>
+        <li><strong>Document check</strong>Our team verifies them and raises a ticket if something is missing.</li>
+        <li><strong>Interview and home visit</strong>Volunteers meet you and your family.</li>
+        <li><strong>Result by email</strong>You can follow the status on the portal at every stage.</li>
+        <li><strong>Fee support</strong>Instalments are tracked, and you upload the college receipt.</li>
+      </ol>
+      <img src="{% static 'img/interview.webp' %}" width="540" height="350" loading="lazy" alt="A student at her scholarship interview">
+      <img src="{% static 'img/orientation.webp' %}" width="540" height="350" loading="lazy" alt="Orientation session for awarded students">
+    </section>
+  </main>
+
+  <footer id="contact">
+    <img src="{% static 'img/logo-footer.svg' %}" alt="Seva Sahayog Foundation">
+    <address>
+      <strong>Pune</strong>18 Pathik, Vrindavan Society, Navi Peth, Pune 411030
+      <a href="tel:+918421726509">+91 84217 26509</a>
+    </address>
+    <address>
+      <strong>Mumbai</strong>Andheri East
+      <a href="tel:+919167448285">+91 91674 48285</a>
+    </address>
+    <address>
+      <strong>Scholarship help</strong>
+      <a href="mailto:educational.support@sevasahayog.org">educational.support@sevasahayog.org</a>
+    </address>
+  </footer>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/home.js' %}" defer></script>{% endblock %}

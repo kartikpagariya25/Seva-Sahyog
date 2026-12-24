@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ ticket.number }}{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>{{ ticket.subject }}</h1>
+    <span class="muted">{{ ticket.number }} · {{ ticket.category }}</span>
+  </div>
+  <span class="badge {{ ticket.status|slugify }}">{{ ticket.status }}</span>
+</div>
+{% include "partials/thread.html" %}
+{% if ticket.status != "Closed" %}
+<form class="card" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="field"><label for="message">Your reply</label><textarea id="message" name="message" rows="4" required></textarea></div>
+  <div class="field"><label for="attachment">Attachment (optional)</label><input id="attachment" type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png"></div>
+  <button class="btn">Send reply</button>
+</form>
+{% else %}
+<p class="muted">This ticket is closed. <a href="{% url 'support-home' %}">Raise a new one</a> if you still need help.</p>
+{% endif %}
+{% endblock %}

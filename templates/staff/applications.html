@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Applications{% endblock %}
+{% block content %}
+<h1>Scholarship applications</h1>
+<form class="inline card" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Name, number, mobile or college" aria-label="Search">
+  <select name="status" aria-label="Status">
+    <option value="">All statuses</option>
+    {% for value in statuses %}<option {% if value == status %}selected{% endif %}>{{ value }}</option>{% endfor %}
+  </select>
+  <button class="btn">Search</button>
+</form>
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Number</th><th>Applicant</th><th>College</th><th>Submitted</th><th>Assigned to</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for app in page %}
+        <tr>
+          <td><a href="{% url 'staff-application' app.pk %}">{{ app.number }}</a></td>
+          <td>{{ app.full_name }}</td>
+          <td>{{ app.college_name }}</td>
+          <td>{{ app.submitted_on|date:"d M Y" }}</td>
+          <td>{{ app.assigned_to|default:"—" }}</td>
+          <td><span class="badge {{ app.status|slugify }}">{{ app.status }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="muted">No applications match.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pager.html" %}
+</section>
+{% endblock %}
